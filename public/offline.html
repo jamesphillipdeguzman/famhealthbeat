@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0284c7" />
+    <title>Offline — FamHealthBeat</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, -apple-system, sans-serif;
+        background: #f8fafc;
+        color: #0f172a;
+        display: flex;
+        min-height: 100vh;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+      }
+      .card {
+        max-width: 24rem;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 1rem;
+        padding: 2rem;
+        text-align: center;
+        box-shadow: 0 10px 25px rgba(15, 23, 42, 0.06);
+      }
+      h1 {
+        font-size: 1.25rem;
+        margin: 0 0 0.5rem;
+      }
+      p {
+        font-size: 0.875rem;
+        color: #475569;
+        line-height: 1.5;
+        margin: 0 0 1.25rem;
+      }
+      button {
+        background: #0284c7;
+        color: #fff;
+        border: none;
+        border-radius: 0.75rem;
+        padding: 0.65rem 1.25rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>You are currently offline</h1>
+      <p>
+        For your privacy and security, FamHealthBeat does not store medical records or
+        prescription images offline. Reconnect to the internet to access your encrypted
+        family health workspace.
+      </p>
+      <button onclick="window.location.reload()">Try Again</button>
+    </main>
+  </body>
+</html>

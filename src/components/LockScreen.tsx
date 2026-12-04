@@ -1,0 +1,122 @@
+import React, { useState } from 'react';
+import { Lock, LogOut, AlertCircle } from 'lucide-react';
+import { authClient } from '../lib/auth-client';
+import { HeartbeatLogo } from './HeartbeatLogo';
+
+interface LockScreenProps {
+  userEmail: string;
+  reason: 'inactivity' | 'manual';
+  onUnlock: () => void;
+  onLogout: () => void;
+}
+
+export const LockScreen: React.FC<LockScreenProps> = ({
+  userEmail,
+  reason,
+  onUnlock,
+  onLogout,
+}) => {
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await authClient.signIn.email({
+        email: userEmail,
+        password,
+      });
+
+      if (res.error) {
+        setError(res.error.message || 'Incorrect password.');
+        setLoading(false);
+        return;
+      }
+
+      setPassword('');
+      onUnlock();
+    } catch {
+      setError('Re-authentication failed. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-950 px-4">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+        <div className="flex flex-col items-center text-center mb-6">
+          <div className="relative mb-3">
+            <HeartbeatLogo size={46} />
+            <span className="absolute -bottom-1 -right-1 bg-amber-500 text-white rounded-full p-1 shadow">
+              <Lock className="w-3 h-3" />
+            </span>
+          </div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
+            Session Locked
+          </h2>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            {reason === 'inactivity'
+              ? 'Locked automatically after 15 minutes of inactivity.'
+              : 'Application locked to protect family medical records.'}
+          </p>
+          <p className="text-xs font-medium text-sky-600 dark:text-sky-400 mt-2">
+            {userEmail}
+          </p>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-center gap-2 text-sm text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2 mb-4"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleUnlock} className="space-y-4">
+          <div>
+            <label
+              htmlFor="unlock-password"
+              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+            >
+              Confirm Password to Unlock
+            </label>
+            <input
+              id="unlock-password"
+              type="password"
+              required
+              autoFocus
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="Enter your password"
+              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 text-sm transition-colors cursor-pointer"
+          >
+            {loading ? 'Unlocking…' : 'Unlock FamHealthBeat'}
+          </button>
+        </form>
+
+        <button
+          type="button"
+          onClick={onLogout}
+          className="w-full mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 py-2 cursor-pointer"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          Sign out completely
+        </button>
+      </div>
+    </div>
+  );
+};

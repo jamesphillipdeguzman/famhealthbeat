@@ -1,0 +1,219 @@
+import React, { useState } from 'react';
+import { Lock, ShieldCheck, AlertCircle, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { authClient } from '../lib/auth-client';
+import { HeartbeatLogo } from './HeartbeatLogo';
+
+interface LoginScreenProps {
+  onSuccess: () => void;
+}
+
+export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [totpCode, setTotpCode] = useState('');
+  const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await authClient.signIn.email({
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      if (res.error) {
+        setError(res.error.message || 'Authentication failed. Check your credentials.');
+        setLoading(false);
+        return;
+      }
+
+      if ((res.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+        setNeedsTwoFactor(true);
+        setLoading(false);
+        return;
+      }
+
+      onSuccess();
+    } catch {
+      setError('Unable to sign in. Please verify your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleVerifyTotp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await authClient.twoFactor.verifyTotp({
+        code: totpCode.trim(),
+      });
+
+      if (res.error) {
+        setError(res.error.message || 'Invalid verification code.');
+        setLoading(false);
+        return;
+      }
+
+      onSuccess();
+    } catch {
+      setError('Failed to verify 2FA code.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+        <div className="flex flex-col items-center text-center mb-6">
+          <HeartbeatLogo size={48} className="mb-3 shadow-sm" />
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
+            FamHealthBeat
+          </h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">
+            Private Family Health Records &amp; Medical History
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800/60 rounded-lg px-3 py-2 mb-5">
+          <ShieldCheck className="w-4 h-4 shrink-0" />
+          <span>Zero-trust private workspace. Authorized family members only.</span>
+        </div>
+
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 text-sm text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-800 rounded-lg px-3 py-2.5 mb-4"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {!needsTwoFactor ? (
+          <form onSubmit={handleLogin} className="space-y-4">
+            <div>
+              <label
+                htmlFor="login-email"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Family Email
+              </label>
+              <input
+                id="login-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="member@family.org"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="login-password"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  id="login-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 pr-10 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full flex items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 text-sm transition-colors cursor-pointer"
+            >
+              <Lock className="w-4 h-4" />
+              {loading ? 'Verifying…' : 'Sign In Securely'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyTotp} className="space-y-4">
+            <div className="text-sm text-slate-600 dark:text-slate-300">
+              Enter the 6-digit verification code from your authenticator app.
+            </div>
+            <div>
+              <label
+                htmlFor="totp-code"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Authenticator Code
+              </label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="totp-code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="123456"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3.5 py-2.5 text-sm tracking-widest text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNeedsTwoFactor(false);
+                  setTotpCode('');
+                  setError(null);
+                }}
+                className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 py-2.5 px-4 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Back
+              </button>
+              <button
+                type="submit"
+                disabled={loading || totpCode.length !== 6}
+                className="flex-1 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white py-2.5 px-4 text-sm font-medium cursor-pointer"
+              >
+                {loading ? 'Verifying…' : 'Verify Code'}
+              </button>
+            </div>
+          </form>
+        )}
+
+        <p className="mt-6 text-center text-xs text-slate-400 dark:text-slate-500">
+          Public registration is disabled. All medical notes are encrypted with AES-256-GCM.
+        </p>
+      </div>
+    </div>
+  );
+};
