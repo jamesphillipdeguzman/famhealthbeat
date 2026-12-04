@@ -67,7 +67,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       if (!isEmailAllowlisted(email)) {
-        await recordFailedLoginAttempt(ipAddress, email);
+        try {
+          await recordFailedLoginAttempt(ipAddress, email);
+        } catch (rateErr) {
+          console.error('[api/auth] Rate-limit write failed:', rateErr instanceof Error ? rateErr.message : rateErr);
+        }
         await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'not_allowlisted', ipAddress });
         const msg = 'This email address is not authorized for FamHealthBeat.';
         return res.status(403).json({ error: msg, message: msg });
@@ -92,10 +96,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (method === 'POST' && url.includes('/api/auth/sign-in/email')) {
       const email = extractEmailFromBody(req) ?? 'unknown';
       if (webRes.ok) {
-        await resetLoginRateLimit(ipAddress, email);
+        try {
+          await resetLoginRateLimit(ipAddress, email);
+        } catch (rateErr) {
+          console.error('[api/auth] Rate-limit reset failed:', rateErr instanceof Error ? rateErr.message : rateErr);
+        }
         await logAuditEvent({ userEmail: email, action: 'LOGIN', ipAddress });
       } else {
-        await recordFailedLoginAttempt(ipAddress, email);
+        try {
+          await recordFailedLoginAttempt(ipAddress, email);
+        } catch (rateErr) {
+          console.error('[api/auth] Rate-limit write failed:', rateErr instanceof Error ? rateErr.message : rateErr);
+        }
         await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: `status_${webRes.status}`, ipAddress });
       }
     }
