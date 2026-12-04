@@ -69,10 +69,12 @@ export function App() {
       const me = await api.getMe();
       setUser(me.user);
       setFamily(me.family);
+      setLockedReason(null);
       setAuthState('authenticated');
     } catch {
       setUser(null);
       setFamily(null);
+      setLockedReason(null);
       setAuthState('unauthenticated');
     }
   }, []);
@@ -145,6 +147,10 @@ export function App() {
   }, [authState, lockedReason]);
 
   const handleLogout = async () => {
+    if (inactivityTimer.current) {
+      window.clearTimeout(inactivityTimer.current);
+      inactivityTimer.current = null;
+    }
     try {
       await authClient.signOut();
     } finally {

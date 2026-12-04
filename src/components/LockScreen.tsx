@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, LogOut, AlertCircle } from 'lucide-react';
+import { Lock, LogOut, AlertCircle, KeyRound } from 'lucide-react';
 import { authClient } from '../lib/auth-client';
 import { HeartbeatLogo } from './HeartbeatLogo';
 
@@ -17,8 +17,12 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   onLogout,
 }) => {
   const [password, setPassword] = useState('');
+  const [totpCode, setTotpCode] = useState('');
+  const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const normalizedEmail = userEmail.trim().toLowerCase();
 
   const handleUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -27,12 +31,25 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
     try {
       const res = await authClient.signIn.email({
-        email: userEmail,
+        email: normalizedEmail,
         password,
       });
 
       if (res.error) {
-        setError(res.error.message || 'Incorrect password.');
+        if (res.error.status === 401) {
+          setError(res.error.message || 'Incorrect password.');
+        } else {
+          setError(
+            res.error.message ||
+              `Re-authentication failed (${res.error.status ?? 'error'}).`
+          );
+        }
+        setLoading(false);
+        return;
+      }
+
+      if ((res.data as { twoFactorRedirect?: boolean } | null)?.twoFactorRedirect) {
+        setNeedsTwoFactor(true);
         setLoading(false);
         return;
       }
@@ -44,6 +61,41 @@ export const LockScreen: React.FC<LockScreenProps> = ({
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleVerifyTotp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    try {
+      const res = await authClient.twoFactor.verifyTotp({
+        code: totpCode.trim(),
+      });
+
+      if (res.error) {
+        setError(res.error.message || 'Invalid verification code.');
+        setLoading(false);
+        return;
+      }
+
+      setPassword('');
+      setTotpCode('');
+      setNeedsTwoFactor(false);
+      onUnlock();
+    } catch {
+      setError('Failed to verify 2FA code.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSignOut = () => {
+    setPassword('');
+    setTotpCode('');
+    setNeedsTwoFactor(false);
+    setError(null);
+    onLogout();
   };
 
   return (
@@ -65,7 +117,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
               : 'Application locked to protect family medical records.'}
           </p>
           <p className="text-xs font-medium text-sky-600 dark:text-sky-400 mt-2">
-            {userEmail}
+            {normalizedEmail}
           </p>
         </div>
 
@@ -79,38 +131,91 @@ export const LockScreen: React.FC<LockScreenProps> = ({
           </div>
         )}
 
-        <form onSubmit={handleUnlock} className="space-y-4">
-          <div>
-            <label
-              htmlFor="unlock-password"
-              className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
-            >
-              Confirm Password to Unlock
-            </label>
-            <input
-              id="unlock-password"
-              type="password"
-              required
-              autoFocus
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
-            />
-          </div>
+        {!needsTwoFactor ? (
+          <form onSubmit={handleUnlock} className="space-y-4">
+            <div>
+              <label
+                htmlFor="unlock-password"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Confirm Password to Unlock
+              </label>
+              <input
+                id="unlock-password"
+                type="password"
+                required
+                autoFocus
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Enter your password"
+                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 text-sm transition-colors cursor-pointer"
-          >
-            {loading ? 'Unlocking…' : 'Unlock FamHealthBeat'}
-          </button>
-        </form>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white font-medium py-2.5 px-4 text-sm transition-colors cursor-pointer"
+            >
+              {loading ? 'Unlocking…' : 'Unlock FamHealthBeat'}
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyTotp} className="space-y-4">
+            <div className="text-sm text-slate-600 dark:text-slate-300">
+              Enter the 6-digit verification code from your authenticator app.
+            </div>
+            <div>
+              <label
+                htmlFor="unlock-totp-code"
+                className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1"
+              >
+                Authenticator Code
+              </label>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  id="unlock-totp-code"
+                  type="text"
+                  inputMode="numeric"
+                  pattern="[0-9]{6}"
+                  maxLength={6}
+                  required
+                  value={totpCode}
+                  onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+                  placeholder="123456"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3.5 py-2.5 text-sm tracking-widest text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNeedsTwoFactor(false);
+                  setTotpCode('');
+                  setError(null);
+                }}
+                className="flex-1 rounded-xl border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300 py-2.5 px-4 text-sm font-medium hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer"
+              >
+                Back
+              </button>
+              <button
+                type="submit"
+                disabled={loading || totpCode.length !== 6}
+                className="flex-1 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-60 text-white py-2.5 px-4 text-sm font-medium cursor-pointer"
+              >
+                {loading ? 'Verifying…' : 'Verify Code'}
+              </button>
+            </div>
+          </form>
+        )}
 
         <button
           type="button"
-          onClick={onLogout}
+          onClick={handleSignOut}
           className="w-full mt-3 flex items-center justify-center gap-1.5 text-xs text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 py-2 cursor-pointer"
         >
           <LogOut className="w-3.5 h-3.5" />
