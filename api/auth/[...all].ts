@@ -62,17 +62,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!rate.allowed) {
         res.setHeader('Retry-After', String(rate.retryAfterSeconds));
         await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'rate_limit', ipAddress });
-        return res.status(429).json({
-          error: 'Too many failed login attempts. Please wait 15 minutes before trying again.',
-        });
+        const msg = 'Too many failed login attempts. Please wait 15 minutes before trying again.';
+        return res.status(429).json({ error: msg, message: msg });
       }
 
       if (!isEmailAllowlisted(email)) {
         await recordFailedLoginAttempt(ipAddress, email);
         await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'not_allowlisted', ipAddress });
-        return res.status(403).json({
-          error: 'This email address is not authorized for FamHealthBeat.',
-        });
+        const msg = 'This email address is not authorized for FamHealthBeat.';
+        return res.status(403).json({ error: msg, message: msg });
       }
     }
 
@@ -80,9 +78,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const email = extractEmailFromBody(req);
       if (!email || !isEmailAllowlisted(email)) {
         await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'signup_rejected', ipAddress });
-        return res.status(403).json({
-          error: 'Registration is restricted to authorized family members.',
-        });
+        const msg = 'Registration is restricted to authorized family members.';
+        return res.status(403).json({ error: msg, message: msg });
       }
     }
 
