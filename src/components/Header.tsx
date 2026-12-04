@@ -1,6 +1,6 @@
 import React from 'react';
 import { Lock, LogOut, Moon, Settings, Sun } from 'lucide-react';
-import { HeartbeatLogo } from './HeartbeatLogo';
+import { BrandLogo } from './BrandLogo';
 import type { AuthUser, FamilyWorkspace } from '../types';
 
 interface HeaderProps {
@@ -26,7 +26,7 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <HeartbeatLogo size={34} className="shrink-0" />
+          <BrandLogo size="sm" />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-900 dark:text-slate-100 text-base sm:text-lg tracking-tight truncate">

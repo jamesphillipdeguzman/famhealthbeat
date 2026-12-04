@@ -49,7 +49,7 @@
       "destination": "/api/auth/[...all]"
     },
     {
-      "source": "/((?!api/|icons/|manifest\\.json|sw\\.js|offline\\.html).*)",
+      "source": "/((?!api/|icons/|favicon\\.svg|manifest\\.json|sw\\.js|offline\\.html).*)",
       "destination": "/index.html"
     }
   ]

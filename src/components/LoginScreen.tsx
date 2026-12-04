@@ -9,7 +9,7 @@ import {
   UserPlus,
 } from 'lucide-react';
 import { authClient } from '../lib/auth-client';
-import { HeartbeatLogo } from './HeartbeatLogo';
+import { BrandLogo } from './BrandLogo';
 
 interface LoginScreenProps {
   onSuccess: () => void;
@@ -122,7 +122,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
     <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
         <div className="flex flex-col items-center text-center mb-6">
-          <HeartbeatLogo size={48} className="mb-3 shadow-sm" />
+          <BrandLogo size="lg" className="mb-3" />
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
             FamHealthBeat
           </h1>

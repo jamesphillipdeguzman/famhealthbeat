@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Lock, LogOut, AlertCircle, KeyRound, Eye, EyeOff } from 'lucide-react';
+import { LogOut, AlertCircle, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { authClient } from '../lib/auth-client';
-import { HeartbeatLogo } from './HeartbeatLogo';
+import { BrandLogo } from './BrandLogo';
 
 interface LockScreenProps {
   userEmail: string;
@@ -106,12 +106,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
     <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-950 px-4">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="relative mb-3">
-            <HeartbeatLogo size={46} />
-            <span className="absolute -bottom-1 -right-1 bg-amber-500 text-white rounded-full p-1 shadow">
-              <Lock className="w-3 h-3" />
-            </span>
-          </div>
+          <BrandLogo size="md" badge="lock" className="mb-3" />
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
             Session Locked
           </h2>
