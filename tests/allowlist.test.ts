@@ -7,8 +7,10 @@ import {
 } from '../lib/allowlist';
 
 describe('Private Family Allowlist (lib/allowlist.ts)', () => {
-  it('normalizes emails case-insensitively', () => {
+  it('normalizes emails case-insensitively and strips wrapping quotes', () => {
     expect(normalizeEmail('  ParentOne@Example.COM ')).toBe('parentone@example.com');
+    expect(normalizeEmail(' "ParentTwo@Example.COM" ')).toBe('parenttwo@example.com');
+    expect(normalizeEmail("'ParentThree@Example.COM'")).toBe('parentthree@example.com');
   });
 
   it('parses ALLOWED_EMAILS and enforces case-insensitive matching', () => {

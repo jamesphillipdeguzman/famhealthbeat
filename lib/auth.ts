@@ -97,11 +97,10 @@ export const auth = betterAuth({
         before: async (session) => {
           const pool = getPool();
           const { rows } = await pool.query<{ email: string }>(
-            `SELECT email FROM "user" WHERE id = $1`,
+            `SELECT email FROM public."user" WHERE id = $1`,
             [session.userId]
           );
-          const email = rows[0]?.email;
-          if (!isEmailAllowlisted(email)) {
+          if (rows.length > 0 && !isEmailAllowlisted(rows[0].email)) {
             throw new APIError('FORBIDDEN', {
               message: 'Account is no longer on the family allowlist.',
             });

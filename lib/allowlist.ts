@@ -2,7 +2,7 @@
  * Normalizes an email address for consistent, case-insensitive comparison.
  */
 export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
+  return email.trim().replace(/^['"]+|['"]+$/g, '').trim().toLowerCase();
 }
 
 /**
