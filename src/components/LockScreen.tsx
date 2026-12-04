@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Lock, LogOut, AlertCircle, KeyRound } from 'lucide-react';
+import { Lock, LogOut, AlertCircle, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { authClient } from '../lib/auth-client';
 import { HeartbeatLogo } from './HeartbeatLogo';
 
@@ -17,6 +17,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   onLogout,
 }) => {
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [needsTwoFactor, setNeedsTwoFactor] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +56,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
       }
 
       setPassword('');
+      setShowPassword(false);
       onUnlock();
     } catch {
       setError('Re-authentication failed. Please try again.');
@@ -80,6 +82,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
       }
 
       setPassword('');
+      setShowPassword(false);
       setTotpCode('');
       setNeedsTwoFactor(false);
       onUnlock();
@@ -92,6 +95,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
   const handleSignOut = () => {
     setPassword('');
+    setShowPassword(false);
     setTotpCode('');
     setNeedsTwoFactor(false);
     setError(null);
@@ -140,17 +144,31 @@ export const LockScreen: React.FC<LockScreenProps> = ({
               >
                 Confirm Password to Unlock
               </label>
-              <input
-                id="unlock-password"
-                type="password"
-                required
-                autoFocus
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter your password"
-                className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
-              />
+              <div className="relative">
+                <input
+                  id="unlock-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoFocus
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your password"
+                  className="w-full rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-2.5 pr-11 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-sky-500"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? (
+                    <EyeOff className="w-4 h-4" />
+                  ) : (
+                    <Eye className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
             </div>
 
             <button

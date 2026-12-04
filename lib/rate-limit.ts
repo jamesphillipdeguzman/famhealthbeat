@@ -96,14 +96,14 @@ export async function recordFailedLoginAttempt(
     locked_until: Date | null;
   }>(
     `INSERT INTO rate_limits (key, count, window_start, locked_until)
-     VALUES ($1, 1, $2, NULL)
+     VALUES ($1, 1, $2::timestamptz, NULL::timestamptz)
      ON CONFLICT (key) DO UPDATE SET
        count = CASE
          WHEN rate_limits.window_start < ($2::timestamptz - interval '15 minutes') THEN 1
          ELSE rate_limits.count + 1
        END,
        window_start = CASE
-         WHEN rate_limits.window_start < ($2::timestamptz - interval '15 minutes') THEN $2
+         WHEN rate_limits.window_start < ($2::timestamptz - interval '15 minutes') THEN $2::timestamptz
          ELSE rate_limits.window_start
        END,
        locked_until = CASE
@@ -112,8 +112,8 @@ export async function recordFailedLoginAttempt(
              WHEN rate_limits.window_start < ($2::timestamptz - interval '15 minutes') THEN 1
              ELSE rate_limits.count + 1
            END
-         ) >= $3 THEN $4
-         ELSE NULL
+         ) >= $3::integer THEN $4::timestamptz
+         ELSE NULL::timestamptz
        END
      RETURNING count, window_start, locked_until`,
     [key, now, MAX_LOGIN_ATTEMPTS, lockUntil]
@@ -154,14 +154,14 @@ export async function checkApiRateLimit(
 
   const { rows } = await pool.query<{ count: number; window_start: Date }>(
     `INSERT INTO rate_limits (key, count, window_start, locked_until)
-     VALUES ($1, 1, $2, NULL)
+     VALUES ($1, 1, $2::timestamptz, NULL::timestamptz)
      ON CONFLICT (key) DO UPDATE SET
        count = CASE
          WHEN rate_limits.window_start < ($2::timestamptz - interval '1 minute') THEN 1
          ELSE rate_limits.count + 1
        END,
        window_start = CASE
-         WHEN rate_limits.window_start < ($2::timestamptz - interval '1 minute') THEN $2
+         WHEN rate_limits.window_start < ($2::timestamptz - interval '1 minute') THEN $2::timestamptz
          ELSE rate_limits.window_start
        END
      RETURNING count, window_start`,
