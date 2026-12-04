@@ -149,7 +149,10 @@ export async function requireAuth(
       ),
     };
   } catch (err) {
-    console.error('[auth-middleware] Session verification error:', (err as Error).message);
+    console.error('[auth-middleware] Session verification error:', {
+      message: err instanceof Error ? err.message : String(err),
+      stack: err instanceof Error ? err.stack : undefined,
+    });
     sendError(res, 401, 'Invalid or expired session');
     return null;
   }

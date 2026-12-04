@@ -1,4 +1,5 @@
-import { Pool, neon } from '@neondatabase/serverless';
+import { Pool } from 'pg';
+import { neon } from '@neondatabase/serverless';
 
 let cachedPool: Pool | null = null;
 
@@ -11,11 +12,23 @@ function getDatabaseUrl(): string {
 }
 
 /**
- * Returns a shared Neon Pool instance (pg-compatible) for Better Auth and transactions.
+ * Returns a shared pg.Pool instance for Better Auth and parameterized queries.
+ * Uses native TCP/TLS via `pg`, avoiding WebSocket `ErrorEvent` crashes in Vercel Node.js functions.
  */
 export function getPool(): Pool {
   if (!cachedPool) {
-    cachedPool = new Pool({ connectionString: getDatabaseUrl() });
+    const connectionString = getDatabaseUrl();
+    const isLocal =
+      connectionString.includes('localhost') ||
+      connectionString.includes('127.0.0.1');
+
+    cachedPool = new Pool({
+      connectionString,
+      max: 5,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      ssl: isLocal ? false : { rejectUnauthorized: false },
+    });
   }
   return cachedPool;
 }

@@ -47,76 +47,85 @@ function toWebRequest(req: VercelRequest): Request {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const webReq = toWebRequest(req);
-  const url = webReq.url;
-  const method = webReq.method;
-  const ipAddress = getClientIp(req);
-
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
-  if (method === 'POST' && url.includes('/api/auth/sign-in/email')) {
-    const email = extractEmailFromBody(req) ?? 'unknown';
-    const rate = await checkLoginRateLimit(ipAddress, email);
+  try {
+    const webReq = toWebRequest(req);
+    const url = webReq.url;
+    const method = webReq.method;
+    const ipAddress = getClientIp(req);
 
-    if (!rate.allowed) {
-      res.setHeader('Retry-After', String(rate.retryAfterSeconds));
-      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'rate_limit', ipAddress });
-      return res.status(429).json({
-        error: 'Too many failed login attempts. Please wait 15 minutes before trying again.',
-      });
+    if (method === 'POST' && url.includes('/api/auth/sign-in/email')) {
+      const email = extractEmailFromBody(req) ?? 'unknown';
+      const rate = await checkLoginRateLimit(ipAddress, email);
+
+      if (!rate.allowed) {
+        res.setHeader('Retry-After', String(rate.retryAfterSeconds));
+        await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'rate_limit', ipAddress });
+        return res.status(429).json({
+          error: 'Too many failed login attempts. Please wait 15 minutes before trying again.',
+        });
+      }
+
+      if (!isEmailAllowlisted(email)) {
+        await recordFailedLoginAttempt(ipAddress, email);
+        await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'not_allowlisted', ipAddress });
+        return res.status(403).json({
+          error: 'This email address is not authorized for FamHealthBeat.',
+        });
+      }
     }
 
-    if (!isEmailAllowlisted(email)) {
-      await recordFailedLoginAttempt(ipAddress, email);
-      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'not_allowlisted', ipAddress });
-      return res.status(403).json({
-        error: 'This email address is not authorized for FamHealthBeat.',
-      });
+    if (method === 'POST' && url.includes('/api/auth/sign-up/email')) {
+      const email = extractEmailFromBody(req);
+      if (!email || !isEmailAllowlisted(email)) {
+        await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'signup_rejected', ipAddress });
+        return res.status(403).json({
+          error: 'Registration is restricted to authorized family members.',
+        });
+      }
     }
-  }
 
-  if (method === 'POST' && url.includes('/api/auth/sign-up/email')) {
-    const email = extractEmailFromBody(req);
-    if (!email || !isEmailAllowlisted(email)) {
-      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'signup_rejected', ipAddress });
-      return res.status(403).json({
-        error: 'Registration is restricted to authorized family members.',
-      });
+    if (method === 'POST' && url.includes('/api/auth/sign-out')) {
+      void logAuditEvent({ action: 'LOGOUT', ipAddress });
     }
-  }
 
-  if (method === 'POST' && url.includes('/api/auth/sign-out')) {
-    void logAuditEvent({ action: 'LOGOUT', ipAddress });
-  }
+    const webRes = await auth.handler(webReq);
 
-  const webRes = await auth.handler(webReq);
-
-  if (method === 'POST' && url.includes('/api/auth/sign-in/email')) {
-    const email = extractEmailFromBody(req) ?? 'unknown';
-    if (webRes.ok) {
-      await resetLoginRateLimit(ipAddress, email);
-      await logAuditEvent({ userEmail: email, action: 'LOGIN', ipAddress });
-    } else {
-      await recordFailedLoginAttempt(ipAddress, email);
-      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: `status_${webRes.status}`, ipAddress });
+    if (method === 'POST' && url.includes('/api/auth/sign-in/email')) {
+      const email = extractEmailFromBody(req) ?? 'unknown';
+      if (webRes.ok) {
+        await resetLoginRateLimit(ipAddress, email);
+        await logAuditEvent({ userEmail: email, action: 'LOGIN', ipAddress });
+      } else {
+        await recordFailedLoginAttempt(ipAddress, email);
+        await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: `status_${webRes.status}`, ipAddress });
+      }
     }
-  }
 
-  res.status(webRes.status);
-  const setCookies =
-    typeof (webRes.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie === 'function'
-      ? (webRes.headers as unknown as { getSetCookie: () => string[] }).getSetCookie()
-      : [];
+    res.status(webRes.status);
+    const setCookies =
+      typeof (webRes.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie === 'function'
+        ? (webRes.headers as unknown as { getSetCookie: () => string[] }).getSetCookie()
+        : [];
 
-  webRes.headers.forEach((value, key) => {
-    if (key.toLowerCase() !== 'set-cookie') {
-      res.setHeader(key, value);
+    webRes.headers.forEach((value, key) => {
+      if (key.toLowerCase() !== 'set-cookie') {
+        res.setHeader(key, value);
+      }
+    });
+    if (setCookies.length > 0) {
+      res.setHeader('Set-Cookie', setCookies);
     }
-  });
-  if (setCookies.length > 0) {
-    res.setHeader('Set-Cookie', setCookies);
-  }
 
-  const text = await webRes.text();
-  return res.send(text);
+    const text = await webRes.text();
+    return res.send(text);
+  } catch (err) {
+    console.error('[api/auth] Unhandled error:', {
+      message: err instanceof Error ? err.message : String(err),
+      stack: err instanceof Error ? err.stack : undefined,
+      raw: err instanceof Error ? undefined : err,
+    });
+    return res.status(500).json({ error: 'Authentication service error' });
+  }
 }
