@@ -45,6 +45,10 @@
   ],
   "rewrites": [
     {
+      "source": "/api/auth/(.*)",
+      "destination": "/api/auth/[...all]"
+    },
+    {
       "source": "/((?!api/|icons/|manifest\\.json|sw\\.js|offline\\.html).*)",
       "destination": "/index.html"
     }

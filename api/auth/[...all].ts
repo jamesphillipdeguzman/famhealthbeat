@@ -1,5 +1,4 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { toNodeHandler } from 'better-auth/node';
 import { auth } from '../../lib/auth.js';
 import { isEmailAllowlisted, normalizeEmail } from '../../lib/allowlist.js';
 import { logAuditEvent } from '../../lib/audit.js';
@@ -9,8 +8,6 @@ import {
   recordFailedLoginAttempt,
   resetLoginRateLimit,
 } from '../../lib/rate-limit.js';
-
-const betterAuthHandler = toNodeHandler(auth);
 
 function extractEmailFromBody(req: VercelRequest): string | null {
   if (req.body && typeof req.body === 'object' && 'email' in req.body) {
@@ -22,26 +19,48 @@ function extractEmailFromBody(req: VercelRequest): string | null {
   return null;
 }
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  const url = req.url || '';
+function toWebRequest(req: VercelRequest): Request {
+  const proto = (req.headers['x-forwarded-proto'] as string) || 'https';
+  const host = (req.headers['x-forwarded-host'] as string) || req.headers.host || 'famhealthbeat.vercel.app';
+  const rawPath = (req.headers['x-invoke-path'] as string) || req.url || '/api/auth';
+  const fullUrl = rawPath.startsWith('http') ? rawPath : `${proto}://${host}${rawPath}`;
+
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (Array.isArray(value)) {
+      value.forEach((v) => headers.append(key, v));
+    } else if (typeof value === 'string') {
+      headers.set(key, value);
+    }
+  }
+
   const method = (req.method || 'GET').toUpperCase();
+  const hasBody = method !== 'GET' && method !== 'HEAD';
+  const body =
+    hasBody && req.body !== undefined
+      ? typeof req.body === 'string'
+        ? req.body
+        : JSON.stringify(req.body)
+      : undefined;
+
+  return new Request(fullUrl, { method, headers, body });
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  const webReq = toWebRequest(req);
+  const url = webReq.url;
+  const method = webReq.method;
   const ipAddress = getClientIp(req);
 
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 
-  // Enforce rate limiting & allowlist on email sign-in
   if (method === 'POST' && url.includes('/api/auth/sign-in/email')) {
     const email = extractEmailFromBody(req) ?? 'unknown';
     const rate = await checkLoginRateLimit(ipAddress, email);
 
     if (!rate.allowed) {
       res.setHeader('Retry-After', String(rate.retryAfterSeconds));
-      await logAuditEvent({
-        userEmail: email,
-        action: 'LOGIN_FAILED',
-        targetId: 'rate_limit',
-        ipAddress,
-      });
+      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'rate_limit', ipAddress });
       return res.status(429).json({
         error: 'Too many failed login attempts. Please wait 15 minutes before trying again.',
       });
@@ -49,63 +68,55 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (!isEmailAllowlisted(email)) {
       await recordFailedLoginAttempt(ipAddress, email);
-      await logAuditEvent({
-        userEmail: email,
-        action: 'LOGIN_FAILED',
-        targetId: 'not_allowlisted',
-        ipAddress,
-      });
+      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'not_allowlisted', ipAddress });
       return res.status(403).json({
         error: 'This email address is not authorized for FamHealthBeat.',
       });
     }
-
-    // Intercept response status to track login success vs failure
-    const originalEnd = res.end.bind(res);
-    res.end = ((...args: Parameters<VercelResponse['end']>) => {
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        void resetLoginRateLimit(ipAddress, email);
-        void logAuditEvent({
-          userEmail: email,
-          action: 'LOGIN',
-          ipAddress,
-        });
-      } else if (res.statusCode >= 400) {
-        void recordFailedLoginAttempt(ipAddress, email);
-        void logAuditEvent({
-          userEmail: email,
-          action: 'LOGIN_FAILED',
-          targetId: `status_${res.statusCode}`,
-          ipAddress,
-        });
-      }
-      return originalEnd(...args);
-    }) as VercelResponse['end'];
   }
 
-  // Enforce allowlist on sign-up attempts
   if (method === 'POST' && url.includes('/api/auth/sign-up/email')) {
     const email = extractEmailFromBody(req);
     if (!email || !isEmailAllowlisted(email)) {
-      await logAuditEvent({
-        userEmail: email,
-        action: 'LOGIN_FAILED',
-        targetId: 'signup_rejected',
-        ipAddress,
-      });
+      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: 'signup_rejected', ipAddress });
       return res.status(403).json({
         error: 'Registration is restricted to authorized family members.',
       });
     }
   }
 
-  // Audit sign-out
   if (method === 'POST' && url.includes('/api/auth/sign-out')) {
-    void logAuditEvent({
-      action: 'LOGOUT',
-      ipAddress,
-    });
+    void logAuditEvent({ action: 'LOGOUT', ipAddress });
   }
 
-  return betterAuthHandler(req, res);
+  const webRes = await auth.handler(webReq);
+
+  if (method === 'POST' && url.includes('/api/auth/sign-in/email')) {
+    const email = extractEmailFromBody(req) ?? 'unknown';
+    if (webRes.ok) {
+      await resetLoginRateLimit(ipAddress, email);
+      await logAuditEvent({ userEmail: email, action: 'LOGIN', ipAddress });
+    } else {
+      await recordFailedLoginAttempt(ipAddress, email);
+      await logAuditEvent({ userEmail: email, action: 'LOGIN_FAILED', targetId: `status_${webRes.status}`, ipAddress });
+    }
+  }
+
+  res.status(webRes.status);
+  const setCookies =
+    typeof (webRes.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie === 'function'
+      ? (webRes.headers as unknown as { getSetCookie: () => string[] }).getSetCookie()
+      : [];
+
+  webRes.headers.forEach((value, key) => {
+    if (key.toLowerCase() !== 'set-cookie') {
+      res.setHeader(key, value);
+    }
+  });
+  if (setCookies.length > 0) {
+    res.setHeader('Set-Cookie', setCookies);
+  }
+
+  const text = await webRes.text();
+  return res.send(text);
 }
