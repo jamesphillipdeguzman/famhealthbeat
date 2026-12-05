@@ -8,3 +8,163 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* ==========================================================================
+   Age-Adaptive Life-Stage Keyframes (GPU-accelerated)
+   ========================================================================== */
+
+@keyframes stageFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -3px, 0);
+  }
+}
+
+@keyframes stagePulseRing {
+  0% {
+    box-shadow: 0 0 0 0 var(--stage-border, rgba(16, 185, 129, 0.45));
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes stageShimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+@keyframes stageHeartbeatGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 2px var(--stage-border, rgba(217, 119, 6, 0.42)),
+      0 6px 18px -4px rgba(217, 119, 6, 0.22);
+  }
+  50% {
+    box-shadow: 0 0 0 4px var(--stage-border, rgba(217, 119, 6, 0.55)),
+      0 10px 24px -4px rgba(225, 29, 72, 0.28);
+  }
+}
+
+@keyframes timelineCardEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* ==========================================================================
+   Life-Stage Component Styles
+   ========================================================================== */
+
+.stage-pill {
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.stage-pill:hover {
+  border-color: var(--stage-border);
+  transform: translate3d(0, -1px, 0);
+}
+
+.stage-pill-active {
+  background: linear-gradient(
+    135deg,
+    var(--stage-accent, #0284c7),
+    var(--stage-secondary, #0d9488)
+  );
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: var(--stage-glow);
+}
+
+.stage-avatar-ring {
+  box-shadow: 0 0 0 3px var(--stage-accent-soft),
+    0 0 0 1.5px var(--stage-border);
+}
+
+.stage-anim-toddler {
+  animation: stageFloat 3.2s ease-in-out infinite;
+}
+
+.stage-anim-kids {
+  animation: stagePulseRing 2.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+.stage-anim-teen {
+  background-size: 200% 200%;
+  animation: stageShimmer 4.5s ease infinite;
+}
+
+.stage-anim-adult {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms ease;
+}
+
+.stage-anim-adult:hover {
+  transform: translate3d(0, -2px, 0);
+  box-shadow: var(--stage-glow);
+}
+
+.stage-anim-senior {
+  animation: stageHeartbeatGlow 3.6s ease-in-out infinite;
+}
+
+.stage-badge {
+  background-color: var(--stage-accent-soft);
+  border-color: var(--stage-border);
+  color: var(--stage-accent);
+}
+
+.dark .stage-badge {
+  color: #f8fafc;
+}
+
+.stage-card {
+  border-left-width: 4px;
+  border-left-color: var(--stage-accent);
+  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.stage-card:hover {
+  border-color: var(--stage-border);
+  border-left-color: var(--stage-accent);
+  box-shadow: var(--stage-glow);
+  transform: translate3d(0, -1px, 0);
+}
+
+.timeline-card-enter {
+  animation: timelineCardEnter 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage-anim-toddler,
+  .stage-anim-kids,
+  .stage-anim-teen,
+  .stage-anim-senior,
+  .timeline-card-enter {
+    animation: none !important;
+  }
+
+  .stage-pill,
+  .stage-anim-adult,
+  .stage-card {
+    transition: none !important;
+    transform: none !important;
+  }
+}

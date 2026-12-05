@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError } from './lib/api';
+import { getAgeStageTheme } from './lib/ageTheme';
 import { authClient } from './lib/auth-client';
 import { LoginScreen } from './components/LoginScreen';
 import { LockScreen } from './components/LockScreen';
@@ -220,8 +221,19 @@ export function App() {
     );
   }
 
+  const activeMember =
+    selectedMemberId === 'all'
+      ? null
+      : members.find((m) => m.id === selectedMemberId) ?? null;
+  const activeWorkspaceTheme = activeMember
+    ? getAgeStageTheme(activeMember.birth_date)
+    : null;
+
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
+    <div
+      style={activeWorkspaceTheme?.cssVars}
+      className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100"
+    >
       <Header
         user={user}
         family={family}
@@ -260,6 +272,7 @@ export function App() {
         )}
 
         <MedicalTimeline
+          members={members}
           records={records}
           loading={recordsLoading}
           error={recordsError}

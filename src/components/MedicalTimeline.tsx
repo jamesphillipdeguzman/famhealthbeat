@@ -12,9 +12,11 @@ import {
   Stethoscope,
   Trash2,
 } from 'lucide-react';
-import type { HealthRecord, RecordStatus, RecordType } from '../types';
+import { getAgeStageTheme } from '../lib/ageTheme';
+import type { FamilyMember, HealthRecord, RecordStatus, RecordType } from '../types';
 
 interface MedicalTimelineProps {
+  members: FamilyMember[];
   records: HealthRecord[];
   loading: boolean;
   error: string | null;
@@ -53,6 +55,7 @@ function statusBadgeClass(status: RecordStatus): string {
 }
 
 export const MedicalTimeline: React.FC<MedicalTimelineProps> = ({
+  members,
   records,
   loading,
   error,
@@ -69,6 +72,9 @@ export const MedicalTimeline: React.FC<MedicalTimelineProps> = ({
   hasMembers,
 }) => {
   const today = new Date().toISOString().slice(0, 10);
+  const memberBirthDateById = new Map(
+    members.map((m) => [m.id, m.birth_date])
+  );
 
   return (
     <section className="space-y-4">
@@ -169,14 +175,21 @@ export const MedicalTimeline: React.FC<MedicalTimelineProps> = ({
         </div>
       ) : (
         <div className="space-y-3">
-          {records.map((record) => {
+          {records.map((record, idx) => {
             const hasUpcomingFollowUp =
               record.follow_up_date && record.follow_up_date >= today;
+            const stageTheme = getAgeStageTheme(
+              memberBirthDateById.get(record.member_id)
+            );
 
             return (
               <article
                 key={record.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs hover:border-sky-300 dark:hover:border-sky-700 transition-colors"
+                style={{
+                  ...stageTheme.cssVars,
+                  animationDelay: `${Math.min(idx, 10) * 45}ms`,
+                }}
+                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 sm:p-5 shadow-xs stage-card timeline-card-enter"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                   <div className="space-y-1.5 min-w-0">
@@ -185,13 +198,17 @@ export const MedicalTimeline: React.FC<MedicalTimelineProps> = ({
                         className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"
                       >
                         <span
-                          className="w-2 h-2 rounded-full"
+                          className={`w-2 h-2 rounded-full ${stageTheme.animClass}`}
                           style={{
                             backgroundColor:
-                              record.member_avatar_color || '#0284c7',
+                              record.member_avatar_color || 'var(--stage-accent)',
                           }}
                         />
                         {record.member_name}
+                      </span>
+
+                      <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold border stage-badge">
+                        {stageTheme.badgeText}
                       </span>
 
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-medium bg-teal-50 dark:bg-teal-950/60 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800">

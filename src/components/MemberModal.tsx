@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { X, AlertCircle } from 'lucide-react';
+import { X, AlertCircle, Sparkles } from 'lucide-react';
 import { api } from '../lib/api';
+import { getAgeStageTheme } from '../lib/ageTheme';
 import type { FamilyMember } from '../types';
 
 interface MemberModalProps {
@@ -35,6 +36,7 @@ export const MemberModal: React.FC<MemberModalProps> = ({
   const [avatarColor, setAvatarColor] = useState(member?.avatar_color ?? '#0284c7');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const liveStageTheme = getAgeStageTheme(birthDate || null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -68,9 +70,20 @@ export const MemberModal: React.FC<MemberModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
       <div className="w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-200 dark:border-slate-800">
-          <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
-            {member ? 'Edit Family Member' : 'Add Family Member'}
-          </h3>
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="text-lg font-semibold text-slate-900 dark:text-slate-100">
+              {member ? 'Edit Family Member' : 'Add Family Member'}
+            </h3>
+            {birthDate && (
+              <span
+                style={liveStageTheme.cssVars}
+                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border stage-badge"
+              >
+                <Sparkles className="w-3 h-3" />
+                {liveStageTheme.badgeText}
+              </span>
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}
