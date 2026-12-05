@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { authClient } from '../lib/auth-client';
 import { BrandLogo } from './BrandLogo';
+import { Footer } from './Footer';
 
 interface LoginScreenProps {
   onSuccess: () => void;
@@ -119,8 +120,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-lg border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+    <div className="relative min-h-screen overflow-hidden flex flex-col items-center justify-center bg-[#070d19] px-4 py-8">
+      <img
+        src="/images/hero-image.webp"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none hero-bg-fade"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-slate-950/70 to-sky-950/75 backdrop-blur-md"
+      />
+      <div className="relative z-10 w-full max-w-md bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/25 dark:border-slate-700/70 p-6 sm:p-8">
         <div className="flex flex-col items-center text-center mb-6">
           <BrandLogo size="lg" className="mb-3" />
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 tracking-tight">
@@ -323,6 +334,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onSuccess }) => {
         <p className="mt-5 text-center text-xs text-slate-400 dark:text-slate-500">
           Public registration is disabled. All medical notes are encrypted with AES-256-GCM.
         </p>
+
+        <Footer compact />
       </div>
     </div>
   );

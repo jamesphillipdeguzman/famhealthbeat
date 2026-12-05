@@ -12,6 +12,7 @@ import { MemberModal } from './components/MemberModal';
 import { RecordModal } from './components/RecordModal';
 import { ImageLightbox } from './components/ImageLightbox';
 import { SettingsModal } from './components/SettingsModal';
+import { Footer } from './components/Footer';
 import type {
   AuthUser,
   FamilyMember,
@@ -297,6 +298,8 @@ export function App() {
           hasMembers={members.length > 0}
         />
       </main>
+
+      <Footer />
 
       {memberModalOpen && (
         <MemberModal

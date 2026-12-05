@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LogOut, AlertCircle, KeyRound, Eye, EyeOff } from 'lucide-react';
 import { authClient } from '../lib/auth-client';
 import { BrandLogo } from './BrandLogo';
+import { Footer } from './Footer';
 
 interface LockScreenProps {
   userEmail: string;
@@ -103,8 +104,18 @@ export const LockScreen: React.FC<LockScreenProps> = ({
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 dark:bg-slate-950 px-4">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8">
+    <div className="relative min-h-screen overflow-hidden flex items-center justify-center bg-[#070d19] px-4 py-8">
+      <img
+        src="/images/hero-image.webp"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none hero-bg-fade"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-gradient-to-br from-slate-950/80 via-slate-950/70 to-sky-950/75 backdrop-blur-md"
+      />
+      <div className="relative z-10 w-full max-w-md bg-white/95 dark:bg-slate-900/90 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/25 dark:border-slate-700/70 p-6 sm:p-8">
         <div className="flex flex-col items-center text-center mb-6">
           <BrandLogo size="md" badge="lock" className="mb-3" />
           <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">
@@ -234,6 +245,8 @@ export const LockScreen: React.FC<LockScreenProps> = ({
           <LogOut className="w-3.5 h-3.5" />
           Sign out completely
         </button>
+
+        <Footer compact />
       </div>
     </div>
   );
